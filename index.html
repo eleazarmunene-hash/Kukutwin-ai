@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KukuTwin AI — Poultry Digital Twin Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            agri: {
+              50: '#f3faf5',
+              100: '#e2f4e8',
+              500: '#16a34a',
+              600: '#15803d',
+              700: '#166534',
+              900: '#14532d',
+            },
+            amberwarm: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#d97706',
+              600: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #15803d;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.25);
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .badge-assumed {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-live {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Navigation & Brand Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-agri-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          KT
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">KukuTwin AI</h1>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-agri-100 text-agri-700">Kenya Poultry Digital Twin (KES)</span>
+          </div>
+          <p class="text-xs text-slate-500">Live Flock State • Unit Economics • Sigmoid/ML Simulation • Scale Optimizer • AI Advisor</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="statusBanner" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">
+          Illustrative Baseline + Live Events
+        </span>
+        <button id="resetTwinBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+          Reset Twin Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 flex gap-1.5 overflow-x-auto" aria-label="Main sections">
+      <button data-tab="twin" class="tab-btn tab-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">
+        1. Live Digital Twin
+      </button>
+      <button data-tab="finance" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition cursor-pointer">
+        2. Financial & Unit Model
+      </button>
+      <button data-tab="nn" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition cursor-pointer">
+        3. Neural Net & Sigmoid
+      </button>
+      <button data-tab="scale" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition cursor-pointer">
+        4. Economies of Scale
+      </button>
+      <button data-tab="advisor" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition cursor-pointer">
+        5. AI Advisor & Alerts
+      </button>
+      <button data-tab="arch" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition cursor-pointer">
+        6. Architecture & Roadmap
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast / Inline Feedback Area (replaces alert()) -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg border border-slate-700"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: LIVE DIGITAL TWIN ==================== -->
+    <section id="tab-twin" class="tab-panel space-y-6">
+      <!-- Explainer: Digital Twin vs Standard ERP -->
+      <div class="card-surface p-5 bg-gradient-to-r from-agri-50 to-white border-agri-200">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-agri-700">What Makes This a Digital Twin?</span>
+              <span class="badge-assumed text-[11px] px-2 py-0.5 rounded-full font-medium">Illustrative KES Baseline</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Ordinary farm software simply records past entries (like a spreadsheet). A <strong>Digital Twin</strong> mirrors live flock counts, ages, feed burn, mortality, egg lay, bird weight, and KES cash flow—and recalculates biological + financial state every time an event arrives.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="simDayBtn" type="button" class="px-4 py-2.5 rounded-xl bg-agri-600 hover:bg-agri-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              + Simulate 1 Day Ahead
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5" id="twinKpis"></div>
+
+      <!-- Flocks Grid + Event Logger -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Flock Categories Table / Cards (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="card-surface p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Active Flock Cohorts</h2>
+                <p class="text-xs text-slate-500">Improved Kienyeji, Sasso, Layers, and Broilers across production stages</p>
+              </div>
+              <span class="badge-live text-[11px] px-2.5 py-1 rounded-full font-semibold">Live Twin State</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                    <th class="py-2.5 pr-2 font-semibold">Batch / Breed</th>
+                    <th class="py-2.5 px-2 font-semibold">Stage & Age</th>
+                    <th class="py-2.5 px-2 font-semibold text-right">Birds</th>
+                    <th class="py-2.5 px-2 font-semibold text-right">Feed/Day</th>
+                    <th class="py-2.5 px-2 font-semibold text-right">Output</th>
+                    <th class="py-2.5 pl-2 font-semibold text-right">Mort. %</th>
+                  </tr>
+                </thead>
+                <tbody id="flockTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Event Log -->
+          <div class="card-surface p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Recent Twin Events & Audit Log</h3>
+              <span class="text-xs text-slate-500">Updates state & cash flow automatically</span>
+            </div>
+            <div id="eventLogList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Event Logger (5 cols) -->
+        <div class="lg:col-span-5">
+          <div class="card-surface p-5 sticky top-24">
+            <h2 class="text-base font-bold text-slate-900 mb-1">Log Farm Event to Digital Twin</h2>
+            <p class="text-xs text-slate-500 mb-4">Record daily feed, mortality, eggs collected, weight gain, or KES expenses/sales.</p>
+
+            <form id="eventForm" class="space-y-3.5">
+              <div>
+                <label for="eventBatchSelect" class="block text-xs font-semibold text-slate-700 mb-1">Target Flock Batch</label>
+                <select id="eventBatchSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agri-500"></select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="eventTypeSelect" class="block text-xs font-semibold text-slate-700 mb-1">Event Type</label>
+                  <select id="eventTypeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    <option value="daily_ops">Daily Ops (Feed / Eggs / Wt)</option>
+                    <option value="mortality">Mortality Loss (Birds)</option>
+                    <option value="expense">Expense Outflow (KES)</option>
+                    <option value="revenue">Sales Revenue (KES)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="eventCategorySelect" class="block text-xs font-semibold text-slate-700 mb-1">Cost / Revenue Line</label>
+                  <select id="eventCategorySelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-agri-500"></select>
+                </div>
+              </div>
+
+              <div id="dailyOpsFields" class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="feedKgInput" class="block text-xs font-medium text-slate-600 mb-1">Feed (kg)</label>
+                  <input id="feedKgInput" type="number" step="0.5" min="0" value="12" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="eggsInput" class="block text-xs font-medium text-slate-600 mb-1">Eggs (pcs)</label>
+                  <input id="eggsInput" type="number" step="1" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="avgWeightInput" class="block text-xs font-medium text-slate-600 mb-1">Avg Wt (kg)</label>
+                  <input id="avgWeightInput" type="number" step="0.05" min="0" value="1.45" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+                </div>
+              </div>
+
+              <div id="countOrMoneyField" class="hidden">
+                <label id="countOrMoneyLabel" for="countOrMoneyInput" class="block text-xs font-semibold text-slate-700 mb-1">Value</label>
+                <input id="countOrMoneyInput" type="number" step="1" min="0" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+
+              <div>
+                <label for="eventNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">Note / Observation (optional)</label>
+                <input id="eventNoteInput" type="text" placeholder="e.g., Morning mash fed, cool weather in Njoro" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-agri-600 hover:bg-agri-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+                Commit Event & Update Twin
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FINANCIAL & UNIT ECONOMICS ==================== -->
+    <section id="tab-finance" class="tab-panel hidden space-y-6">
+      <div class="card-surface p-5 bg-amberwarm-50 border-amberwarm-100">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Poultry Financial & Unit Economics Engine (KES)</h2>
+            <p class="text-xs text-slate-700 mt-0.5">
+              All baseline prices and feed costs below are <strong>illustrative assumptions</strong> for modeling—not verified live market quotes. Adjust parameters below to test profit margins, break-even, and unit costs.
+            </p>
+          </div>
+          <span class="badge-assumed text-xs px-2.5 py-1 rounded-full font-semibold">Illustrative KES Model</span>
+        </div>
+      </div>
+
+      <!-- Unit Economics Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="financeSummaryCards"></div>
+
+      <!-- Adjustable Assumptions + Expense/Revenue Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Assumptions Panel (5 cols) -->
+        <div class="lg:col-span-5 card-surface p-5 space-y-4">
+          <h3 class="text-sm font-bold text-slate-900">Model Assumptions & Prices (KES)</h3>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                <span>Feed Price per kg (Weighted Avg)</span>
+                <span id="feedPriceVal" class="text-agri-700">KES 68</span>
+              </div>
+              <input id="feedPriceSlider" type="range" min="45" max="110" step="1" value="68" class="w-full accent-green-600 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                <span>Egg Selling Price (per tray of 30)</span>
+                <span id="eggPriceVal" class="text-agri-700">KES 420</span>
+              </div>
+              <input id="eggPriceSlider" type="range" min="280" max="600" step="10" value="420" class="w-full accent-green-600 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                <span>Live / Dressed Meat Price (per kg)</span>
+                <span id="meatPriceVal" class="text-agri-700">KES 480</span>
+              </div>
+              <input id="meatPriceSlider" type="range" min="320" max="750" step="10" value="480" class="w-full accent-green-600 cursor-pointer" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="labourMonthlyInput" class="block font-semibold text-slate-700 mb-1">Monthly Labour (KES)</label>
+                <input id="labourMonthlyInput" type="number" step="500" value="28000" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label for="utilHousingInput" class="block font-semibold text-slate-700 mb-1">Water/Elec/Housing (KES)</label>
+                <input id="utilHousingInput" type="number" step="500" value="22000" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label for="vetMedInput" class="block font-semibold text-slate-700 mb-1">Vaccines/Med/Vet (KES)</label>
+                <input id="vetMedInput" type="number" step="500" value="14500" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label for="miscTransInput" class="block font-semibold text-slate-700 mb-1">Transport/Pack/Misc (KES)</label>
+                <input id="miscTransInput" type="number" step="500" value="9500" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expense & Revenue Line Items (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="card-surface p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Expense & Revenue Breakdown</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs" id="financeBreakdownGrid"></div>
+          </div>
+
+          <div class="card-surface p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Breed Category Roles in Kenya Poultry</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="font-bold text-slate-900">Improved Kienyeji</p>
+                <p class="mt-0.5">Hardy dual-purpose bird; slower growth than broilers, lower mortality in local conditions, valued for eggs and meat.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="font-bold text-slate-900">Sasso</p>
+                <p class="mt-0.5">Fast-growing dual-purpose breed suited to semi-scavenging/semi-intensive systems with strong meat & egg balance.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="font-bold text-slate-900">Layers</p>
+                <p class="mt-0.5">Specialized for sustained egg production over months; requires layer mash, calcium support, and steady cash flow tracking.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="font-bold text-slate-900">Broilers</p>
+                <p class="mt-0.5">Rapid weight gain over a short cycle (~5–7 weeks); high feed conversion sensitivity and tight biosecurity needs.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: NEURAL NET & SIGMOID ==================== -->
+    <section id="tab-nn" class="tab-panel hidden space-y-6">
+      <div class="card-surface p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Perceptron & Sigmoid Activation Explorer</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              A perceptron computes a weighted sum <code class="bg-slate-100 px-1.5 py-0.5 rounded">z = w₁x₁ + w₂x₂ + w₃x₃ + b</code> and applies the sigmoid squash function <code class="bg-slate-100 px-1.5 py-0.5 rounded">σ(z) = 1 / (1 + e⁻ᶻ)</code> to output a probability between <strong>0.0</strong> and <strong>1.0</strong>.
+            </p>
+          </div>
+          <span class="badge-live text-xs px-2.5 py-1 rounded-full font-semibold self-start">Interactive Math Demo</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Sliders (6 cols) -->
+          <div class="lg:col-span-6 space-y-3.5 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="font-bold text-slate-800">Scenario: 7-Day Mortality Risk Probability</p>
+              <div>
+                <div class="flex justify-between font-semibold mb-1">
+                  <span>x₁: Ammonia / Ventilation Stress (0–10)</span>
+                  <span id="x1Val" class="text-agri-700">6.0</span>
+                </div>
+                <input id="x1Slider" type="range" min="0" max="10" step="0.5" value="6" class="w-full accent-green-600 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1">
+                  <span>x₂: Feed Intake Drop % (0–40%)</span>
+                  <span id="x2Val" class="text-agri-700">15%</span>
+                </div>
+                <input id="x2Slider" type="range" min="0" max="40" step="1" value="15" class="w-full accent-green-600 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1">
+                  <span>x₃: Flock Age in Weeks (1–60)</span>
+                  <span id="x3Val" class="text-agri-700">4 wks</span>
+                </div>
+                <input id="x3Slider" type="range" min="1" max="60" step="1" value="4" class="w-full accent-green-600 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1">
+                  <span>Bias b (Baseline Risk Offset)</span>
+                  <span id="biasVal" class="text-agri-700">-2.20</span>
+                </div>
+                <input id="biasSlider" type="range" min="-5" max="2" step="0.1" value="-2.2" class="w-full accent-green-600 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-agri-50 border border-agri-200 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-medium">Weighted Sum (z):</span>
+                <span id="zOutput" class="font-mono font-bold text-slate-900">-0.40</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-medium">Sigmoid Output σ(z) = Probability:</span>
+                <span id="sigOutput" class="font-mono font-extrabold text-agri-700 text-sm">40.1%</span>
+              </div>
+              <p id="nnInterpretation" class="text-slate-700 pt-1 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Sigmoid Curve Canvas (6 cols) -->
+          <div class="lg:col-span-6 space-y-2">
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <canvas id="sigmoidCanvas" height="260"></canvas>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Red marker shows your current <strong>(z, σ(z))</strong> point on the sigmoid curve. Notice how σ(z) flattens near 0 and 1 (vanishing gradients in deep networks).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engineering Judgment: When NOT to use Neural Nets -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="card-surface p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-900">Where Sigmoid & Neural Nets Help</h3>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+            <li><strong>Binary / Risk Probabilities:</strong> Sigmoid fits output probabilities like mortality spike risk or disease alert likelihood.</li>
+            <li><strong>Hidden Layers (MLPs):</strong> Combine non-linear interactions across weather, feed intake, age, and flock density when simple linear rules miss patterns.</li>
+            <li><strong>Time-Series & Sequence Models:</strong> Useful when multi-day trajectories matter alongside tabular features.</li>
+          </ul>
+        </div>
+        <div class="card-surface p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-900">When Simpler Math Beats Neural Nets</h3>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+            <li><strong>Accounting & Unit Economics:</strong> Gross profit, cost per egg, and break-even must use exact arithmetic—never guessy neural nets.</li>
+            <li><strong>Small Datasets:</strong> On a small farm with limited historical logs, gradient-boosted trees, linear/logistic regression, or rule baselines generalize more reliably and explainably.</li>
+            <li><strong>Activation Alternatives:</strong> Use <strong>ReLU</strong> in hidden layers for faster training, <strong>Linear</strong> for unbounded regression, and <strong>Softmax</strong> for multi-class categories.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ECONOMIES OF SCALE ==================== -->
+    <section id="tab-scale" class="tab-panel hidden space-y-6">
+      <div class="card-surface p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Economies of Scale & Optimal Farm Size Simulator</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Compares flock sizes <strong>100, 500, 1,000, 2,000, 5,000, and 10,000 birds</strong>. Growing lowers unit costs up to a point (bulk feed & labour efficiency), but overcrowding, disease risk, and market limits can create <strong>diseconomies of scale</strong>.
+            </p>
+          </div>
+          <span id="optimalScaleBadge" class="badge-live text-xs px-3 py-1 rounded-full font-bold self-start">Optimal: 2,000 Birds</span>
+        </div>
+
+        <!-- Interactive Constraints -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 mb-5 text-xs">
+          <div>
+            <div class="flex justify-between font-semibold text-slate-700 mb-1">
+              <span>Bulk Feed Discount at 10k</span>
+              <span id="bulkDiscountVal" class="text-agri-700">12%</span>
+            </div>
+            <input id="bulkDiscountSlider" type="range" min="0" max="25" step="1" value="12" class="w-full accent-green-600 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between font-semibold text-slate-700 mb-1">
+              <span>Current Housing Capacity</span>
+              <span id="housingCapVal" class="text-agri-700">3,500 birds</span>
+            </div>
+            <input id="housingCapSlider" type="range" min="1000" max="10000" step="500" value="3500" class="w-full accent-green-600 cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between font-semibold text-slate-700 mb-1">
+              <span>Crowding / Disease Risk Factor</span>
+              <span id="diseaseRiskVal" class="text-agri-700">1.0x</span>
+            </div>
+            <input id="diseaseRiskSlider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full accent-green-600 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="p-3 rounded-xl border border-slate-200 bg-white mb-5">
+          <canvas id="scaleCanvas" height="290"></canvas>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-2 font-semibold">Flock Size</th>
+                <th class="py-2 px-2 font-semibold text-right">Est. Mortality</th>
+                <th class="py-2 px-2 font-semibold text-right">Total Cost (KES)</th>
+                <th class="py-2 px-2 font-semibold text-right">Avg Cost / Bird</th>
+                <th class="py-2 px-2 font-semibold text-right">Marginal Cost / Bird</th>
+                <th class="py-2 px-2 font-semibold text-right">Revenue (KES)</th>
+                <th class="py-2 pl-2 font-semibold text-right">Net Profit (KES)</th>
+              </tr>
+            </thead>
+            <tbody id="scaleTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: AI ADVISOR & ALERTS ==================== -->
+    <section id="tab-advisor" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Interactive Q&A (7 cols) -->
+        <div class="lg:col-span-7 card-surface p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">AI Business Intelligence & Decision Support</h2>
+            <p class="text-xs text-slate-500">
+              Combines structured twin metrics, retrieved historical records (embeddings concept), and causal checks before recommending action.
+            </p>
+          </div>
+
+          <!-- Preset Prompts -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-q="Why has profitability declined this month?" class="preset-q text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 hover:text-agri-800 text-slate-700 font-medium transition cursor-pointer">
+              Why has profitability declined this month?
+            </button>
+            <button type="button" data-q="Which production category is consuming the most resources?" class="preset-q text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 hover:text-agri-800 text-slate-700 font-medium transition cursor-pointer">
+              Which category uses most resources?
+            </button>
+            <button type="button" data-q="How much feed will be required next week?" class="preset-q text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 hover:text-agri-800 text-slate-700 font-medium transition cursor-pointer">
+              Feed needed next week?
+            </button>
+            <button type="button" data-q="Which expenses should management investigate?" class="preset-q text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 hover:text-agri-800 text-slate-700 font-medium transition cursor-pointer">
+              Expenses to investigate?
+            </button>
+          </div>
+
+          <form id="advisorForm" class="flex gap-2">
+            <input id="advisorInput" type="text" value="Why has profitability declined this month?" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-agri-500" />
+            <button type="button" id="micBtn" aria-pressed="false" aria-label="Ask by voice" title="Ask by voice" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-sm font-semibold transition cursor-pointer">🎤</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-agri-600 hover:bg-agri-700 text-white text-sm font-semibold transition cursor-pointer">
+              Ask Twin
+            </button>
+          </form>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="speakToggle" checked class="accent-green-600" /> Speak answers aloud</label>
+            <button type="button" id="readBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 font-medium cursor-pointer">🔊 Read answer</button>
+            <button type="button" id="readAlertsBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-agri-100 font-medium cursor-pointer">🔊 Read alerts</button>
+            <button type="button" id="stopBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-100 font-medium cursor-pointer">⏹ Stop</button>
+            <span id="voiceStatus" role="status" aria-live="polite" class="text-slate-500"></span>
+          </div>
+
+          <div id="advisorResponseBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Proactive Alerts & Causal Guardrail (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="card-surface p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Active Twin Alerts & Recommendations</h3>
+            <div id="alertsList" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="card-surface p-5 space-y-2 text-xs">
+            <h3 class="text-sm font-bold text-slate-900">Correlation vs. Causation Guardrail</h3>
+            <p class="text-slate-700 leading-relaxed">
+              If egg drop and feed price rise in the same week, that is a <strong>correlation</strong>—not automatic proof that feed caused the drop. KukuTwin checks <strong>time order</strong>, <strong>batch-level isolation</strong> (did only one pen drop?), and <strong>confounders</strong> (heat/cold stress, lighting hours, vaccination timing, or unrecorded theft/spoilage) before advising action.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ARCHITECTURE & ROADMAP ==================== -->
+    <section id="tab-arch" class="tab-panel hidden space-y-6">
+      <!-- 10 Components -->
+      <div class="card-surface p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">KukuTwin 10-Component System Architecture</h2>
+          <p class="text-xs text-slate-500">Recommended stack: <strong>React/Tailwind Frontend</strong> + <strong>FastAPI (Python)</strong> + <strong>PostgreSQL</strong> + <strong>pgvector</strong> + <strong>scikit-learn / PyTorch</strong> + <strong>LLM API</strong>.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs" id="archComponentsGrid"></div>
+      </div>
+
+      <!-- 5-Phase Build Roadmap -->
+      <div class="card-surface p-5 space-y-4">
+        <h2 class="text-base font-bold text-slate-900">5-Phase Development Roadmap (Beginner to Production)</h2>
+        <div class="space-y-3" id="roadmapList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2">
+      <span>KukuTwin AI Prototype • Built for learning poultry digital twins, unit economics, ML, and systems design.</span>
+      <span>Note: Financial figures use illustrative KES assumptions unless updated via live events.</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & ILLUSTRATIVE KENYA POULTRY BASELINE (KES)
+    // =========================================================================
+    const INITIAL_STATE = {
+      dayNumber: 1,
+      assumptions: {
+        feedPricePerKg: 68,       // Illustrative weighted feed price (KES/kg)
+        eggPricePerTray: 420,     // Illustrative tray of 30 eggs (KES)
+        meatPricePerKg: 480,      // Illustrative live/dressed weight price (KES/kg)
+        labourMonthly: 28000,
+        utilHousingMonthly: 22000,
+        vetMedMonthly: 14500,
+        miscTransMonthly: 9500,
+        manureMonthlyRev: 6000
+      },
+      flocks: [
+        {
+          id: 'kienyeji-a',
+          name: 'Kienyeji Batch A',
+          breed: 'Improved Kienyeji',
+          stage: 'Growing / Dual-Purpose',
+          ageWeeks: 10,
+          birds: 250,
+          initialBirds: 260,
+          dailyFeedKg: 21.5,
+          dailyEggs: 15,
+          avgWeightKg: 1.15,
+          mortalityCount: 10,
+          revenueKes: 18500,
+          feedCostKes: 43860
+        },
+        {
+          id: 'sasso-b',
+          name: 'Sasso Batch B',
+          breed: 'Sasso',
+          stage: 'Growing / Meat & Eggs',
+          ageWeeks: 8,
+          birds: 200,
+          initialBirds: 206,
+          dailyFeedKg: 18.0,
+          dailyEggs: 8,
+          avgWeightKg: 1.35,
+          mortalityCount: 6,
+          revenueKes: 12000,
+          feedCostKes: 36720
+        },
+        {
+          id: 'layers-c',
+          name: 'Layers Flock C',
+          breed: 'Layers',
+          stage: 'Peak Lay',
+          ageWeeks: 28,
+          birds: 350,
+          initialBirds: 362,
+          dailyFeedKg: 40.2,
+          dailyEggs: 295,
+          avgWeightKg: 1.75,
+          mortalityCount: 12,
+          revenueKes: 124500,
+          feedCostKes: 82008
+        },
+        {
+          id: 'broilers-d',
+          name: 'Broilers Batch D',
+          breed: 'Broilers',
+          stage: 'Finisher',
+          ageWeeks: 5,
+          birds: 200,
+          initialBirds: 208,
+          dailyFeedKg: 28.0,
+          dailyEggs: 0,
+          avgWeightKg: 1.95,
+          mortalityCount: 8,
+          revenueKes: 78000,
+          feedCostKes: 57120
+        }
+      ],
+      extraExpensesKes: 12000,   // Initial chicks / equipment / extra logged expenses
+      extraRevenueKes: 4500,     // Mature culls / misc sales
+      logs: [
+        { time: 'Day 1 • 07:30', text: 'Layers Flock C logged 295 eggs and 40.2 kg feed.', tag: 'LIVE' },
+        { time: 'Day 1 • 08:15', text: 'Broilers Batch D reached 1.95 kg avg weight (finisher stage).', tag: 'LIVE' },
+        { time: 'Day 1 • 10:00', text: 'Baseline KES assumptions loaded (illustrative model values).', tag: 'ASSUMED' }
+      ]
+    };
+
+    let state = structuredClone(INITIAL_STATE);
+
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function formatKes(num) {
+      const sign = num < 0 ? '-' : '';
+      return `${sign}KES ${Math.round(Math.abs(num)).toLocaleString('en-KE')}`;
+    }
+
+    // =========================================================================
+    // 2. CORE FINANCIAL & TWIN CALCULATIONS
+    // =========================================================================
+    function computeTwinMetrics() {
+      const totalBirds = state.flocks.reduce((sum, f) => sum + f.birds, 0);
+      const totalInitial = state.flocks.reduce((sum, f) => sum + f.initialBirds, 0);
+      const totalMortality = state.flocks.reduce((sum, f) => sum + f.mortalityCount, 0);
+      const mortalityRatePct = totalInitial > 0 ? (totalMortality / totalInitial) * 100 : 0;
+      const dailyFeedKg = state.flocks.reduce((sum, f) => sum + f.dailyFeedKg, 0);
+      const dailyEggs = state.flocks.reduce((sum, f) => sum + f.dailyEggs, 0);
+
+      // Monthly-equivalent operational horizon (30 days) + recorded batch figures
+      const a = state.assumptions;
+      const monthlyFeedCost = dailyFeedKg * 30 * a.feedPricePerKg;
+      const fixedAndOverhead = a.labourMonthly + a.utilHousingMonthly + a.vetMedMonthly + a.miscTransMonthly + state.extraExpensesKes;
+      const totalExpenditure = monthlyFeedCost + fixedAndOverhead;
+
+      const monthlyEggRev = (dailyEggs * 30 / 30) * a.eggPricePerTray; // dailyEggs * 30 trays-equivalent/30 = dailyEggs * 30 / 30 -> eggs * (price/30)
+      const eggRevenueKes = dailyEggs * 30 * (a.eggPricePerTray / 30);
+
+      // Meat & mature bird revenue estimate from broilers + Sasso/Kienyeji meat share
+      const meatKgApprox = state.flocks
+        .filter(f => f.breed === 'Broilers' || f.breed === 'Sasso' || f.breed === 'Improved Kienyeji')
+        .reduce((sum, f) => sum + (f.breed === 'Broilers' ? f.birds * f.avgWeightKg * 0.85 : f.birds * 0.25 * f.avgWeightKg), 0);
+
+      const meatRevenueKes = meatKgApprox * a.meatPricePerKg * 0.35; // monthly turnover fraction
+      const matureBirdsAndOtherRev = state.extraRevenueKes + a.manureMonthlyRev;
+      const totalRevenue = eggRevenueKes + meatRevenueKes + matureBirdsAndOtherRev;
+
+      const grossProfit = totalRevenue - monthlyFeedCost;
+      const netProfit = totalRevenue - totalExpenditure;
+      const profitMarginPct = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+      const totalEggsMonth = dailyEggs * 30;
+      const costPerEgg = totalEggsMonth > 0 ? totalExpenditure / totalEggsMonth : 0;
+      const costPerKgMeat = meatKgApprox > 0 ? totalExpenditure / Math.max(meatKgApprox, 1) : 0;
+      const costPerSurvivingBird = totalBirds > 0 ? totalExpenditure / totalBirds : 0;
+
+      const revenuePerBird = totalBirds > 0 ? totalRevenue / totalBirds : 0;
+      const variableCostPerBird = totalBirds > 0 ? (monthlyFeedCost + a.vetMedMonthly * 0.6) / totalBirds : 0;
+      const contributionPerBird = Math.max(revenuePerBird - variableCostPerBird, 1);
+      const breakEvenBirds = Math.ceil((a.labourMonthly + a.utilHousingMonthly + state.extraExpensesKes) / contributionPerBird);
+      const roiPct = totalExpenditure > 0 ? (netProfit / totalExpenditure) * 100 : 0;
+
+      return {
+        totalBirds,
+        totalInitial,
+        totalMortality,
+        mortalityRatePct,
+        dailyFeedKg,
+        dailyEggs,
+        monthlyFeedCost,
+        fixedAndOverhead,
+        totalExpenditure,
+        eggRevenueKes,
+        meatRevenueKes,
+        matureBirdsAndOtherRev,
+        totalRevenue,
+        grossProfit,
+        netProfit,
+        profitMarginPct,
+        costPerEgg,
+        costPerKgMeat,
+        costPerSurvivingBird,
+        breakEvenBirds,
+        roiPct
+      };
+    }
+
+    // =========================================================================
+    // 3. RENDER LIVE DIGITAL TWIN TAB
+    // =========================================================================
+    function renderTwinTab() {
+      const m = computeTwinMetrics();
+
+      const kpis = [
+        { label: 'Active Flock', value: `${m.totalBirds.toLocaleString()} birds`, sub: `Mort. ${m.mortalityRatePct.toFixed(1)}%`, badge: 'LIVE' },
+        { label: 'Daily Feed Burn', value: `${m.dailyFeedKg.toFixed(1)} kg/d`, sub: `${formatKes(m.dailyFeedKg * state.assumptions.feedPricePerKg)}/d`, badge: 'LIVE' },
+        { label: 'Daily Egg Output', value: `${m.dailyEggs} eggs/d`, sub: `${(m.dailyEggs / 30).toFixed(1)} trays/d`, badge: 'LIVE' },
+        { label: 'Est. Monthly Rev', value: formatKes(m.totalRevenue), sub: `Eggs + Meat + Other`, badge: 'ASSUMED' },
+        { label: 'Est. Monthly Cost', value: formatKes(m.totalExpenditure), sub: `Feed + Fixed/Ops`, badge: 'ASSUMED' },
+        { label: 'Net Profit (Est.)', value: formatKes(m.netProfit), sub: `Margin ${m.profitMarginPct.toFixed(1)}%`, badge: m.netProfit >= 0 ? 'LIVE' : 'ASSUMED' }
+      ];
+
+      document.getElementById('twinKpis').innerHTML = kpis.map(k => `
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-[11px] font-semibold text-slate-500">${k.label}</span>
+            <span class="${k.badge === 'LIVE' ? 'badge-live' : 'badge-assumed'} text-[10px] px-1.5 py-0.5 rounded font-semibold">${k.badge}</span>
+          </div>
+          <p class="text-base sm:text-lg font-extrabold ${k.label.startsWith('Net Profit') && m.netProfit < 0 ? 'text-red-600' : 'text-slate-900'}">${k.value}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">${k.sub}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('flockTableBody').innerHTML = state.flocks.map(f => {
+        const mortPct = f.initialBirds > 0 ? ((f.mortalityCount / f.initialBirds) * 100).toFixed(1) : '0.0';
+        const outputStr = f.dailyEggs > 0 ? `${f.dailyEggs} eggs/d` : `${f.avgWeightKg.toFixed(2)} kg avg`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-2">
+              <div class="font-bold text-slate-900">${f.name}</div>
+              <div class="text-[11px] text-slate-500">${f.breed}</div>
+            </td>
+            <td class="py-2.5 px-2">
+              <div class="font-medium text-slate-800">${f.stage}</div>
+              <div class="text-[11px] text-slate-500">Wk ${f.ageWeeks} (Day ${state.dayNumber})</div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-bold text-slate-900">${f.birds}</td>
+            <td class="py-2.5 px-2 text-right text-slate-700">${f.dailyFeedKg.toFixed(1)} kg</td>
+            <td class="py-2.5 px-2 text-right font-semibold text-agri-700">${outputStr}</td>
+            <td class="py-2.5 pl-2 text-right ${parseFloat(mortPct) > 5 ? 'text-red-600 font-bold' : 'text-slate-600'}">${mortPct}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('eventLogList').innerHTML = state.logs.slice(0, 12).map(l => `
+        <div class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+          <div>
+            <span class="font-semibold text-slate-800">${l.text}</span>
+            <div class="text-[11px] text-slate-400">${l.time}</div>
+          </div>
+          <span class="${l.tag === 'LIVE' ? 'badge-live' : 'badge-assumed'} text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0">${l.tag}</span>
+        </div>
+      `).join('');
+
+      // Populate batch dropdown if empty
+      const select = document.getElementById('eventBatchSelect');
+      if (select.options.length === 0) {
+        state.flocks.forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = `${f.name} (${f.breed})`;
+          select.appendChild(opt);
+        });
+      }
+      updateEventCategoryOptions();
+    }
+
+    function updateEventCategoryOptions() {
+      const type = document.getElementById('eventTypeSelect').value;
+      const catSelect = document.getElementById('eventCategorySelect');
+      const dailyBox = document.getElementById('dailyOpsFields');
+      const valBox = document.getElementById('countOrMoneyField');
+      const valLabel = document.getElementById('countOrMoneyLabel');
+
+      catSelect.innerHTML = '';
+      if (type === 'daily_ops') {
+        dailyBox.classList.remove('hidden');
+        valBox.classList.add('hidden');
+        ['Starter/Grower/Finisher Feed', 'Layer Mash & Production', 'Weight Check'].forEach(c => {
+          const o = document.createElement('option'); o.textContent = c; catSelect.appendChild(o);
+        });
+      } else if (type === 'mortality') {
+        dailyBox.classList.add('hidden');
+        valBox.classList.remove('hidden');
+        valLabel.textContent = 'Birds Lost (count)';
+        document.getElementById('countOrMoneyInput').value = 2;
+        ['Disease / Respiratory', 'Heat / Brooding Stress', 'Predator / Injury', 'Unknown'].forEach(c => {
+          const o = document.createElement('option'); o.textContent = c; catSelect.appendChild(o);
+        });
+      } else if (type === 'expense') {
+        dailyBox.classList.add('hidden');
+        valBox.classList.remove('hidden');
+        valLabel.textContent = 'Expense Amount (KES)';
+        document.getElementById('countOrMoneyInput').value = 3500;
+        ['Vaccines & Medication', 'Veterinary Visit', 'Housing & Equipment', 'Transport & Packaging', 'Chicks Purchase'].forEach(c => {
+          const o = document.createElement('option'); o.textContent = c; catSelect.appendChild(o);
+        });
+      } else {
+        dailyBox.classList.add('hidden');
+        valBox.classList.remove('hidden');
+        valLabel.textContent = 'Sales Revenue (KES)';
+        document.getElementById('countOrMoneyInput').value = 8400;
+        ['Egg Sales', 'Mature Birds / Culls', 'Meat / Broiler Sales', 'Manure Sales'].forEach(c => {
+          const o = document.createElement('option'); o.textContent = c; catSelect.appendChild(o);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. RENDER FINANCIAL TAB
+    // =========================================================================
+    function renderFinanceTab() {
+      const m = computeTwinMetrics();
+      const a = state.assumptions;
+
+      document.getElementById('feedPriceVal').textContent = `KES ${a.feedPricePerKg}`;
+      document.getElementById('eggPriceVal').textContent = `KES ${a.eggPricePerTray}`;
+      document.getElementById('meatPriceVal').textContent = `KES ${a.meatPricePerKg}`;
+
+      const cards = [
+        { label: 'Total Expenditure (Est.)', value: formatKes(m.totalExpenditure), sub: `Feed: ${formatKes(m.monthlyFeedCost)}` },
+        { label: 'Total Revenue (Est.)', value: formatKes(m.totalRevenue), sub: `Eggs: ${formatKes(m.eggRevenueKes)}` },
+        { label: 'Gross / Net Profit', value: `${formatKes(m.grossProfit)} / ${formatKes(m.netProfit)}`, sub: `Margin: ${m.profitMarginPct.toFixed(1)}% • ROI: ${m.roiPct.toFixed(1)}%` },
+        { label: 'Unit Costs', value: `KES ${m.costPerEgg.toFixed(1)}/egg • KES ${Math.round(m.costPerKgMeat)}/kg`, sub: `Per bird: ${formatKes(m.costPerSurvivingBird)} • Break-even: ${m.breakEvenBirds} birds` }
+      ];
+
+      document.getElementById('financeSummaryCards').innerHTML = cards.map(c => `
+        <div class="card-surface p-4">
+          <p class="text-xs font-semibold text-slate-500">${c.label}</p>
+          <p class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">${c.value}</p>
+          <p class="text-[11px] text-slate-500 mt-1">${c.sub}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('financeBreakdownGrid').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <p class="font-bold text-slate-900 text-sm">Expenses (Assumed Monthly)</p>
+          <div class="flex justify-between"><span>Starter/Grower/Finisher/Layer Feed</span><span class="font-semibold">${formatKes(m.monthlyFeedCost)}</span></div>
+          <div class="flex justify-between"><span>Labour</span><span class="font-semibold">${formatKes(a.labourMonthly)}</span></div>
+          <div class="flex justify-between"><span>Water, Electricity & Housing</span><span class="font-semibold">${formatKes(a.utilHousingMonthly)}</span></div>
+          <div class="flex justify-between"><span>Vaccines, Medication & Vet</span><span class="font-semibold">${formatKes(a.vetMedMonthly)}</span></div>
+          <div class="flex justify-between"><span>Transport, Packaging, Chicks & Misc</span><span class="font-semibold">${formatKes(a.miscTransMonthly + state.extraExpensesKes)}</span></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-agri-50 border border-agri-200 space-y-1.5">
+          <p class="font-bold text-slate-900 text-sm">Revenue Streams (Assumed Monthly)</p>
+          <div class="flex justify-between"><span>Egg Sales</span><span class="font-semibold text-agri-800">${formatKes(m.eggRevenueKes)}</span></div>
+          <div class="flex justify-between"><span>Meat & Broiler Sales</span><span class="font-semibold text-agri-800">${formatKes(m.meatRevenueKes)}</span></div>
+          <div class="flex justify-between"><span>Manure Sales</span><span class="font-semibold text-agri-800">${formatKes(a.manureMonthlyRev)}</span></div>
+          <div class="flex justify-between"><span>Mature Birds & Other Income</span><span class="font-semibold text-agri-800">${formatKes(state.extraRevenueKes)}</span></div>
+          <div class="pt-1 border-t border-agri-200 flex justify-between font-bold"><span>Net Cash Flow (Est.)</span><span>${formatKes(m.netProfit)}</span></div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. NEURAL NETWORK & SIGMOID EXPLORER
+    // =========================================================================
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    function renderNeuralNetTab() {
+      const x1 = parseFloat(document.getElementById('x1Slider').value); // 0..10
+      const x2 = parseFloat(document.getElementById('x2Slider').value); // 0..40
+      const x3 = parseFloat(document.getElementById('x3Slider').value); // 1..60
+      const bias = parseFloat(document.getElementById('biasSlider').value);
+
+      document.getElementById('x1Val').textContent = x1.toFixed(1);
+      document.getElementById('x2Val').textContent = `${x2}%`;
+      document.getElementById('x3Val').textContent = `${x3} wks`;
+      document.getElementById('biasVal').textContent = bias.toFixed(2);
+
+      // Normalized features + illustrative weights
+      const n1 = x1 / 10;
+      const n2 = x2 / 40;
+      const n3 = 1 - Math.min(x3, 20) / 25; // younger chicks slightly more fragile in early stress
+      const w1 = 2.4, w2 = 2.1, w3 = 0.9;
+
+      const z = w1 * n1 + w2 * n2 + w3 * n3 + bias;
+      const prob = sigmoid(z);
+      const pct = (prob * 100).toFixed(1);
+
+      document.getElementById('zOutput').textContent = z.toFixed(2);
+      document.getElementById('sigOutput').textContent = `${pct}%`;
+      document.getElementById('nnInterpretation').textContent =
+        prob > 0.65
+          ? `High risk alert (${pct}%): Check ventilation/ammonia, inspect feed/water lines, and isolate sick birds immediately.`
+          : prob > 0.35
+          ? `Moderate risk (${pct}%): Monitor feed intake and house temperature closely over the next 24–48 hours.`
+          : `Low risk (${pct}%): Flock parameters look stable under current inputs.`;
+
+      drawSigmoidCurve(z, prob);
+    }
+
+    function drawSigmoidCurve(activeZ, activeProb) {
+      const canvas = document.getElementById('sigmoidCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 500;
+      const height = 260;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { top: 20, right: 20, bottom: 32, left: 42 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const zMin = -6, zMax = 6;
+      const toX = z => pad.left + ((z - zMin) / (zMax - zMin)) * plotW;
+      const toY = p => pad.top + (1 - p) * plotH;
+
+      // Grid & axes
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1].forEach(p => {
+        const y = toY(p);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText(p.toFixed(2), 6, y + 4);
+      });
+
+      // Sigmoid curve
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const z = zMin + (i / 120) * (zMax - zMin);
+        const p = sigmoid(z);
+        const x = toX(z);
+        const y = toY(p);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Active point
+      const clampedZ = Math.max(zMin, Math.min(zMax, activeZ));
+      const px = toX(clampedZ);
+      const py = toY(activeProb);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText(`z=${activeZ.toFixed(2)}, σ=${activeProb.toFixed(2)}`, Math.min(px + 8, width - 115), Math.max(py - 8, 18));
+    }
+
+    // =========================================================================
+    // 6. ECONOMIES OF SCALE & OPTIMAL FARM SIZE SIMULATOR
+    // =========================================================================
+    function computeScaleSeries() {
+      const bulkDiscount = parseFloat(document.getElementById('bulkDiscountSlider').value) / 100;
+      const housingCap = parseFloat(document.getElementById('housingCapSlider').value);
+      const diseaseRiskFactor = parseFloat(document.getElementById('diseaseRiskSlider').value);
+
+      const sizes = [100, 500, 1000, 2000, 5000, 10000];
+      const baseFeedPrice = state.assumptions.feedPricePerKg;
+      const revPerBirdBase = 1150; // Illustrative blended revenue per bird cycle/period (KES)
+
+      let prevTotalCost = 0;
+      let prevSize = 0;
+
+      const rows = sizes.map(n => {
+        // Bulk discount scales up toward 10,000 birds
+        const scaleRatio = Math.min(Math.log10(n / 100) / Math.log10(100), 1);
+        const feedPrice = baseFeedPrice * (1 - bulkDiscount * scaleRatio);
+
+        // Crowding penalty when exceeding housing capacity
+        const crowdingRatio = Math.max(0, (n - housingCap) / housingCap);
+        const mortalityRate = Math.min(0.45, (0.04 + crowdingRatio * 0.14) * diseaseRiskFactor);
+        const survivingBirds = n * (1 - mortalityRate);
+
+        // Fixed + step labour/housing costs
+        const steps = Math.ceil(n / 2500);
+        const fixedCost = 18000 + steps * 22000 + crowdingRatio * 35000;
+        const variableCost = n * 42 * feedPrice * (1 + crowdingRatio * 0.12);
+        const totalCost = fixedCost + variableCost;
+
+        const avgCostPerBird = totalCost / n;
+        const marginalCostPerBird = prevSize === 0
+          ? avgCostPerBird
+          : (totalCost - prevTotalCost) / (n - prevSize);
+
+        // Market & crowding effect on revenue
+        const marketSaturationPenalty = n > 5000 ? 1 - ((n - 5000) / 5000) * 0.08 : 1;
+        const revenue = survivingBirds * revPerBirdBase * marketSaturationPenalty;
+        const netProfit = revenue - totalCost;
+
+        prevTotalCost = totalCost;
+        prevSize = n;
+
+        return {
+          birds: n,
+          mortalityPct: mortalityRate * 100,
+          totalCost,
+          avgCostPerBird,
+          marginalCostPerBird,
+          revenue,
+          netProfit
+        };
+      });
+
+      const best = rows.reduce((max, r) => (r.netProfit > max.netProfit ? r : max), rows[0]);
+      return { rows, best, bulkDiscount, housingCap, diseaseRiskFactor };
+    }
+
+    function renderScaleTab() {
+      const { rows, best, bulkDiscount, housingCap, diseaseRiskFactor } = computeScaleSeries();
+
+      document.getElementById('bulkDiscountVal').textContent = `${Math.round(bulkDiscount * 100)}%`;
+      document.getElementById('housingCapVal').textContent = `${housingCap.toLocaleString()} birds`;
+      document.getElementById('diseaseRiskVal').textContent = `${diseaseRiskFactor.toFixed(1)}x`;
+      document.getElementById('optimalScaleBadge').textContent = `Optimal Size: ${best.birds.toLocaleString()} Birds (${formatKes(best.netProfit)})`;
+
+      document.getElementById('scaleTableBody').innerHTML = rows.map(r => {
+        const isBest = r.birds === best.birds;
+        return `
+          <tr class="${isBest ? 'bg-agri-50 font-semibold' : 'hover:bg-slate-50'}">
+            <td class="py-2 pr-2 text-slate-900">${r.birds.toLocaleString()} ${isBest ? '★' : ''}</td>
+            <td class="py-2 px-2 text-right">${r.mortalityPct.toFixed(1)}%</td>
+            <td class="py-2 px-2 text-right">${formatKes(r.totalCost)}</td>
+            <td class="py-2 px-2 text-right">${formatKes(r.avgCostPerBird)}</td>
+            <td class="py-2 px-2 text-right">${formatKes(r.marginalCostPerBird)}</td>
+            <td class="py-2 px-2 text-right">${formatKes(r.revenue)}</td>
+            <td class="py-2 pl-2 text-right ${r.netProfit >= 0 ? 'text-agri-700 font-bold' : 'text-red-600 font-bold'}">${formatKes(r.netProfit)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      drawScaleChart(rows, best);
+    }
+
+    function drawScaleChart(rows, best) {
+      const canvas = document.getElementById('scaleCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 600;
+      const height = 290;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { top: 24, right: 24, bottom: 36, left: 68 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      // Plot Avg Cost/Bird and Net Profit (scaled in KES thousands)
+      const avgSeries = rows.map(r => r.avgCostPerBird);
+      const profitSeries = rows.map(r => r.netProfit / 10); // scaled for visual comparison on same axis
+
+      const allVals = [...avgSeries, ...profitSeries, 0];
+      const minV = Math.min(...allVals);
+      const maxV = Math.max(...allVals);
+      const span = Math.max(maxV - minV, 1);
+
+      const xAt = idx => pad.left + (idx / Math.max(rows.length - 1, 1)) * plotW;
+      const yAt = val => pad.top + (1 - (val - minV) / span) * plotH;
+
+      // Zero line
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yAt(0));
+      ctx.lineTo(pad.left + plotW, yAt(0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Y ticks
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px Inter, sans-serif';
+      for (let t = 0; t <= 4; t++) {
+        const v = minV + (t / 4) * span;
+        const y = yAt(v);
+        ctx.fillText(`KES ${Math.round(v)}`, 6, y + 4);
+      }
+
+      // Line 1: Avg Cost / Bird (amber)
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      avgSeries.forEach((v, i) => {
+        if (i === 0) ctx.moveTo(xAt(i), yAt(v)); else ctx.lineTo(xAt(i), yAt(v));
+      });
+      ctx.stroke();
+
+      // Line 2: Scaled Profit Indicator (green)
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      profitSeries.forEach((v, i) => {
+        if (i === 0) ctx.moveTo(xAt(i), yAt(v)); else ctx.lineTo(xAt(i), yAt(v));
+      });
+      ctx.stroke();
+
+      // X labels + highlight optimal
+      rows.forEach((r, i) => {
+        const x = xAt(i);
+        ctx.fillStyle = r.birds === best.birds ? '#15803d' : '#475569';
+        ctx.font = r.birds === best.birds ? 'bold 11px Inter, sans-serif' : '11px Inter, sans-serif';
+        ctx.fillText(r.birds.toLocaleString(), x - 16, height - 12);
+
+        if (r.birds === best.birds) {
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(x, yAt(profitSeries[i]), 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Legend
+      ctx.fillStyle = '#d97706'; ctx.fillRect(pad.left, 6, 12, 4);
+      ctx.fillStyle = '#334155'; ctx.font = '11px Inter, sans-serif';
+      ctx.fillText('Avg Cost / Bird (KES)', pad.left + 17, 11);
+
+      ctx.fillStyle = '#15803d'; ctx.fillRect(pad.left + 160, 6, 12, 4);
+      ctx.fillText('Net Profit Trend (÷10 KES)', pad.left + 177, 11);
+    }
+
+    // =========================================================================
+    // 7. AI ADVISOR & ALERTS
+    // =========================================================================
+    function renderAdvisorTab(customQuestion) {
+      const m = computeTwinMetrics();
+      const qRaw = (customQuestion || document.getElementById('advisorInput').value || '').trim();
+      const q = qRaw.toLowerCase();
+
+      const topFeedFlock = [...state.flocks].sort((a, b) => b.dailyFeedKg - a.dailyFeedKg)[0];
+      const nextWeekFeedKg = (m.dailyFeedKg * 7).toFixed(1);
+      const nextWeekFeedCost = formatKes(m.dailyFeedKg * 7 * state.assumptions.feedPricePerKg);
+
+      let answerTitle = 'Twin Intelligence Summary';
+      let diagnosis = '';
+      let causalNote = '';
+      let action = '';
+
+      if (q.includes('profit') || q.includes('declin') || q.includes('loss')) {
+        answerTitle = 'Profitability & Cash Flow Diagnosis';
+        diagnosis = `Estimated monthly revenue is ${formatKes(m.totalRevenue)} against ${formatKes(m.totalExpenditure)} expenditure, giving a net figure of ${formatKes(m.netProfit)} (${m.profitMarginPct.toFixed(1)}% margin). Feed alone accounts for ${formatKes(m.monthlyFeedCost)} (${((m.monthlyFeedCost / Math.max(m.totalExpenditure, 1)) * 100).toFixed(0)}% of costs).`;
+        causalNote = 'Before blaming feed price alone, verify whether egg lay dropped, mortality rose in a specific house, or an unrecorded sale/expense skewed recent cash flow.';
+        action = 'Audit daily feed-to-output ratios per batch and compare against the Economies of Scale tab to check if fixed labour/housing costs are spread across too few birds.';
+      } else if (q.includes('category') || q.includes('resource') || q.includes('most')) {
+        answerTitle = 'Highest Resource-Consuming Flock';
+        diagnosis = `${topFeedFlock.name} (${topFeedFlock.breed}) currently consumes ${topFeedFlock.dailyFeedKg.toFixed(1)} kg/day of feed—the highest daily feed demand across active cohorts.`;
+        causalNote = 'High feed consumption is expected for high-output layers or finisher broilers, provided weight gain or egg output matches stage norms.';
+        action = `Track feed conversion / eggs per kg of feed for ${topFeedFlock.name} and ensure bulk purchasing discounts are negotiated for its dominant mash type.`;
+      } else if (q.includes('feed') || q.includes('next week') || q.includes('week')) {
+        answerTitle = '7-Day Feed Requirement Forecast';
+        diagnosis = `At ${m.dailyFeedKg.toFixed(1)} kg/day across ${m.totalBirds} birds, projected 7-day feed need is ${nextWeekFeedKg} kg (approx. ${nextWeekFeedCost} at KES ${state.assumptions.feedPricePerKg}/kg).`;
+        causalNote = 'Broilers and growing Kienyeji/Sasso birds increase daily intake as they age, so actual consumption may edge higher than flat daily averages.';
+        action = 'Place feed orders 2–3 days before stock runs low to avoid emergency retail markups.';
+      } else {
+        answerTitle = 'Expenses Management Should Investigate';
+        diagnosis = `Primary cost drivers are Feed (${formatKes(m.monthlyFeedCost)}), Labour (${formatKes(state.assumptions.labourMonthly)}), and Water/Electricity/Housing (${formatKes(state.assumptions.utilHousingMonthly)}).`;
+        causalNote = 'Rising vet/medication spend often correlates with mortality spikes—check whether poor ventilation or late vaccinations preceded illness.';
+        action = 'Review any batch with mortality above 5%, verify feed spillage/rodent losses, and confirm all sales receipts are logged.';
+      }
+
+      document.getElementById('advisorResponseBox').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-bold text-slate-900">${answerTitle}</h4>
+          <span class="badge-live text-[10px] px-2 py-0.5 rounded-full font-semibold">Twin + Rules + RAG Concept</span>
+        </div>
+        <p class="text-slate-700 leading-relaxed">${diagnosis}</p>
+        <div class="p-3 rounded-lg bg-amberwarm-50 border border-amberwarm-100 text-xs text-slate-800">
+          <strong>Causal Check:</strong> ${causalNote}
+        </div>
+        <div class="p-3 rounded-lg bg-agri-50 border border-agri-200 text-xs text-agri-900">
+          <strong>Recommended Action:</strong> ${action}
+        </div>
+      `;
+
+      // Alerts
+      const alerts = [];
+      state.flocks.forEach(f => {
+        const mRate = f.initialBirds > 0 ? (f.mortalityCount / f.initialBirds) * 100 : 0;
+        if (mRate > 5) {
+          alerts.push({ level: 'HIGH', text: `${f.name} mortality is ${mRate.toFixed(1)}% (>5% threshold). Inspect biosecurity & feed intake.` });
+        }
+      });
+      if (m.netProfit < 0) {
+        alerts.push({ level: 'WARN', text: `Projected net profit is negative (${formatKes(m.netProfit)}). Check unit costs & flock scale.` });
+      }
+      alerts.push({ level: 'INFO', text: `Next 7-day feed forecast: ${nextWeekFeedKg} kg (${nextWeekFeedCost}).` });
+
+      document.getElementById('alertsList').innerHTML = alerts.map(a => `
+        <div class="p-3 rounded-xl border ${a.level === 'HIGH' ? 'bg-red-50 border-red-200 text-red-900' : a.level === 'WARN' ? 'bg-amberwarm-50 border-amberwarm-100 text-amberwarm-600' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+          <span class="font-bold">[${a.level}]</span> ${a.text}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. ARCHITECTURE & 5-PHASE ROADMAP
+    // =========================================================================
+    function renderArchTab() {
+      const components = [
+        { num: '1', name: 'Frontend Dashboard', tech: 'React + Tailwind', role: 'Flock views, event forms, charts, alerts.' },
+        { num: '2', name: 'Backend API', tech: 'FastAPI (Python)', role: 'Auth, RBAC, validation, REST endpoints.' },
+        { num: '3', name: 'Database', tech: 'PostgreSQL', role: 'Flocks, events, finances, audit logs.' },
+        { num: '4', name: 'Data Collection', tech: 'Forms / IoT / CSV', role: 'Ingests daily feed, eggs, weight, costs.' },
+        { num: '5', name: 'ML Models', tech: 'scikit-learn / PyTorch', role: 'Mortality risk, egg/feed forecasts.' },
+        { num: '6', name: 'Vector / Embeddings', tech: 'pgvector + Embeddings', role: 'Semantic search over vet & farm notes.' },
+        { num: '7', name: 'LLM Integration', tech: 'Grounded Q&A Layer', role: 'Explains trends using verified metrics.' },
+        { num: '8', name: 'Twin Simulation', tech: 'Python State Engine', role: 'Advances age, weight, stock & scenarios.' },
+        { num: '9', name: 'Financial Engine', tech: 'Deterministic Math', role: 'Profit, margin, cost/egg, cost/kg, ROI.' },
+        { num: '10', name: 'Alert & Rec Engine', tech: 'Rules + Causal Checks', role: 'Flags anomalies & actionable next steps.' }
+      ];
+
+      document.getElementById('archComponentsGrid').innerHTML = components.map(c => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-agri-700">COMPONENT ${c.num}</span>
+            <span class="text-[10px] font-semibold text-slate-500">${c.tech}</span>
+          </div>
+          <p class="font-bold text-slate-900">${c.name}</p>
+          <p class="text-[11px] text-slate-600">${c.role}</p>
+        </div>
+      `).join('');
+
+      const phases = [
+        {
+          phase: 'Phase 1: Farm Management & Financial Tracker',
+          stack: 'PostgreSQL + FastAPI + Basic UI',
+          tables: 'flocks, daily_logs, expenses, revenues',
+          modules: 'models.py, crud.py, finance.py',
+          output: 'Working CRUD app tracking birds, feed, eggs, KES costs/sales, and exact unit economics.'
+        },
+        {
+          phase: 'Phase 2: Mathematical Digital Twin',
+          stack: 'Python Simulation + Event Sourcing',
+          tables: 'twin_snapshots, state_transitions, breed_profiles',
+          modules: 'twin_engine.py, growth_curves.py',
+          output: 'Continuous state model advancing bird age, weight, mortality, and what-if scenarios.'
+        },
+        {
+          phase: 'Phase 3: Machine Learning & Predictive Analytics',
+          stack: 'pandas, scikit-learn, PyTorch (MLP/Sigmoid)',
+          tables: 'feature_store, predictions_log',
+          modules: 'features.py, train_risk.py, predict.py',
+          output: 'Calibrated risk & demand forecasts benchmarked against simple baselines.'
+        },
+        {
+          phase: 'Phase 4: Embeddings & LLM Business Intelligence',
+          stack: 'Embeddings + pgvector + LLM API',
+          tables: 'farm_documents, document_embeddings',
+          modules: 'embeddings.py, retriever.py, advisor_llm.py',
+          output: 'Natural-language Q&A grounded in actual farm records and financial calculations.'
+        },
+        {
+          phase: 'Phase 5: Optimisation & Intelligent Recommendations',
+          stack: 'SciPy / Optimization + Rules Engine',
+          tables: 'recommendations, alerts_audit',
+          modules: 'scale_optimizer.py, recommender.py',
+          output: 'Profit-maximizing flock size analysis and causal-checked management alerts.'
+        }
+      ];
+
+      document.getElementById('roadmapList').innerHTML = phases.map(p => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+          <div class="md:col-span-4">
+            <p class="font-bold text-slate-900 text-sm">${p.phase}</p>
+            <p class="text-agri-700 font-semibold mt-0.5">${p.stack}</p>
+          </div>
+          <div class="md:col-span-4 space-y-1 text-slate-700">
+            <div><span class="font-semibold">Tables:</span> <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">${p.tables}</code></div>
+            <div><span class="font-semibold">Modules:</span> <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">${p.modules}</code></div>
+          </div>
+          <div class="md:col-span-4 text-slate-700">
+            <span class="font-semibold text-slate-900">Expected Output:</span> ${p.output}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('hover:bg-slate-100', !active);
+      });
+
+      if (tabId === 'twin') renderTwinTab();
+      if (tabId === 'finance') renderFinanceTab();
+      if (tabId === 'nn') renderNeuralNetTab();
+      if (tabId === 'scale') renderScaleTab();
+      if (tabId === 'advisor') renderAdvisorTab();
+      if (tabId === 'arch') renderArchTab();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('eventTypeSelect').addEventListener('change', updateEventCategoryOptions);
+
+    document.getElementById('eventForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const batchId = document.getElementById('eventBatchSelect').value;
+      const type = document.getElementById('eventTypeSelect').value;
+      const cat = document.getElementById('eventCategorySelect').value;
+      const note = document.getElementById('eventNoteInput').value.trim();
+      const flock = state.flocks.find(f => f.id === batchId);
+      if (!flock) return;
+
+      const timeStr = `Day ${state.dayNumber} • Just now`;
+
+      if (type === 'daily_ops') {
+        const feedKg = Math.max(0, parseFloat(document.getElementById('feedKgInput').value) || 0);
+        const eggs = Math.max(0, parseInt(document.getElementById('eggsInput').value, 10) || 0);
+        const avgWt = Math.max(0, parseFloat(document.getElementById('avgWeightInput').value) || flock.avgWeightKg);
+
+        if (feedKg > 0) flock.dailyFeedKg = feedKg;
+        if (eggs > 0 || flock.breed === 'Layers' || flock.breed === 'Improved Kienyeji' || flock.breed === 'Sasso') {
+          flock.dailyEggs = eggs;
+        }
+        if (avgWt > 0) flock.avgWeightKg = avgWt;
+        flock.feedCostKes += feedKg * state.assumptions.feedPricePerKg;
+
+        state.logs.unshift({
+          time: timeStr,
+          text: `${flock.name}: ${feedKg} kg feed, ${eggs} eggs, ${avgWt.toFixed(2)} kg avg wt${note ? ` (${note})` : ''}.`,
+          tag: 'LIVE'
+        });
+        showToast(`Updated ${flock.name} in KukuTwin.`);
+      } else if (type === 'mortality') {
+        const lost = Math.max(0, parseInt(document.getElementById('countOrMoneyInput').value, 10) || 0);
+        const actualLost = Math.min(lost, flock.birds);
+        flock.birds -= actualLost;
+        flock.mortalityCount += actualLost;
+        state.logs.unshift({
+          time: timeStr,
+          text: `${flock.name}: -${actualLost} birds (${cat})${note ? ` — ${note}` : ''}.`,
+          tag: 'LIVE'
+        });
+        showToast(`Recorded ${actualLost} bird loss in ${flock.name}.`);
+      } else if (type === 'expense') {
+        const amt = Math.max(0, parseFloat(document.getElementById('countOrMoneyInput').value) || 0);
+        state.extraExpensesKes += amt;
+        state.logs.unshift({
+          time: timeStr,
+          text: `Expense logged: ${formatKes(amt)} for ${cat} (${flock.name})${note ? ` — ${note}` : ''}.`,
+          tag: 'LIVE'
+        });
+        showToast(`Logged expense ${formatKes(amt)}.`);
+      } else if (type === 'revenue') {
+        const amt = Math.max(0, parseFloat(document.getElementById('countOrMoneyInput').value) || 0);
+        flock.revenueKes += amt;
+        state.extraRevenueKes += amt;
+        state.logs.unshift({
+          time: timeStr,
+          text: `Sale logged: ${formatKes(amt)} from ${cat} (${flock.name})${note ? ` — ${note}` : ''}.`,
+          tag: 'LIVE'
+        });
+        showToast(`Logged revenue ${formatKes(amt)}.`);
+      }
+
+      document.getElementById('eventNoteInput').value = '';
+      renderTwinTab();
+    });
+
+    document.getElementById('simDayBtn').addEventListener('click', () => {
+      state.dayNumber += 1;
+      state.flocks.forEach(f => {
+        if (state.dayNumber % 7 === 0) f.ageWeeks += 1;
+        if (f.breed === 'Broilers' || f.breed === 'Sasso' || f.breed === 'Improved Kienyeji') {
+          const gain = f.breed === 'Broilers' ? 0.055 : 0.022;
+          f.avgWeightKg = Number((f.avgWeightKg + gain).toFixed(2));
+          f.dailyFeedKg = Number((f.dailyFeedKg * 1.015).toFixed(1));
+        }
+      });
+      state.logs.unshift({
+        time: `Day ${state.dayNumber} • Twin Step`,
+        text: `Simulated +1 day across all flocks (ages & growth trajectories updated).`,
+        tag: 'LIVE'
+      });
+      renderTwinTab();
+      showToast(`Advanced digital twin to Day ${state.dayNumber}.`);
+    });
+
+    document.getElementById('resetTwinBtn').addEventListener('click', () => {
+      state = structuredClone(INITIAL_STATE);
+      document.getElementById('feedPriceSlider').value = state.assumptions.feedPricePerKg;
+      document.getElementById('eggPriceSlider').value = state.assumptions.eggPricePerTray;
+      document.getElementById('meatPriceSlider').value = state.assumptions.meatPricePerKg;
+      document.getElementById('labourMonthlyInput').value = state.assumptions.labourMonthly;
+      document.getElementById('utilHousingInput').value = state.assumptions.utilHousingMonthly;
+      document.getElementById('vetMedInput').value = state.assumptions.vetMedMonthly;
+      document.getElementById('miscTransInput').value = state.assumptions.miscTransMonthly;
+      renderTwinTab();
+      renderFinanceTab();
+      renderScaleTab();
+      renderAdvisorTab();
+      showToast('Twin state reset to baseline.');
+    });
+
+    // Finance controls
+    ['feedPriceSlider', 'eggPriceSlider', 'meatPriceSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.assumptions.feedPricePerKg = parseFloat(document.getElementById('feedPriceSlider').value);
+        state.assumptions.eggPricePerTray = parseFloat(document.getElementById('eggPriceSlider').value);
+        state.assumptions.meatPricePerKg = parseFloat(document.getElementById('meatPriceSlider').value);
+        renderFinanceTab();
+        renderTwinTab();
+        renderScaleTab();
+      });
+    });
+
+    ['labourMonthlyInput', 'utilHousingInput', 'vetMedInput', 'miscTransInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.assumptions.labourMonthly = parseFloat(document.getElementById('labourMonthlyInput').value) || 0;
+        state.assumptions.utilHousingMonthly = parseFloat(document.getElementById('utilHousingInput').value) || 0;
+        state.assumptions.vetMedMonthly = parseFloat(document.getElementById('vetMedInput').value) || 0;
+        state.assumptions.miscTransMonthly = parseFloat(document.getElementById('miscTransInput').value) || 0;
+        renderFinanceTab();
+        renderTwinTab();
+      });
+    });
+
+    // Neural net controls
+    ['x1Slider', 'x2Slider', 'x3Slider', 'biasSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderNeuralNetTab);
+    });
+
+    // Scale controls
+    ['bulkDiscountSlider', 'housingCapSlider', 'diseaseRiskSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderScaleTab);
+    });
+
+    // Advisor controls
+    document.getElementById('advisorForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      renderAdvisorTab();
+    });
+    document.querySelectorAll('.preset-q').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('advisorInput').value = btn.dataset.q;
+        renderAdvisorTab(btn.dataset.q);
+      });
+    });
+
+
+    // =========================================================================
+    // 9. VOICE: ask by microphone + spoken answers (browser-built-in Web Speech API, no extra service)
+    // =========================================================================
+    (function () {
+      const synth = window.speechSynthesis;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const input = document.getElementById('advisorInput');
+      const micBtn = document.getElementById('micBtn');
+      const statusEl = document.getElementById('voiceStatus');
+      const say = (t) => { statusEl.textContent = t; };
+
+      function pickVoice() {
+        const v = synth.getVoices();
+        return v.find(x => /en[-_]KE/i.test(x.lang)) || v.find(x => /en[-_]GB/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+      }
+      function forSpeech(text) {
+        return text
+          .replace(/Twin \+ Rules \+ RAG Concept/g, '')
+          .replace(/KES\s*(-?[\d,.]+)/g, '$1 Kenya shillings')
+          .replace(/\/kg\b/g, ' per kilogram')
+          .replace(/\bkg\b/g, 'kilograms')
+          .replace(/\bapprox\./gi, 'approximately')
+          .replace(/\/day/g, ' per day')
+          .replace(/\s+/g, ' ').trim();
+      }
+      function speak(text) {
+        if (!synth) { say('Spoken answers are not supported in this browser.'); return; }
+        synth.cancel();
+        const clean = forSpeech(text);
+        if (!clean) return;
+        const parts = clean.match(/.+?(?:[.!?](?=\s|$)|$)/g) || [clean];   // short chunks: some browsers cut off long speech
+        const voice = pickVoice();
+        parts.forEach((p, i) => {
+          const u = new SpeechSynthesisUtterance(p.trim());
+          if (voice) { u.voice = voice; u.lang = voice.lang; }
+          u.rate = 0.95;
+          if (i === parts.length - 1) u.onend = () => say('');
+          synth.speak(u);
+        });
+        say('Speaking…');
+      }
+      const answerText = () => document.getElementById('advisorResponseBox').textContent;
+      const speakOn = () => document.getElementById('speakToggle').checked;
+
+      // typed questions and preset buttons: speak only if the toggle is on
+      document.getElementById('advisorForm').addEventListener('submit', () => { if (speakOn()) speak(answerText()); });
+      document.querySelectorAll('.preset-q').forEach(b => b.addEventListener('click', () => { if (speakOn()) speak(answerText()); }));
+      document.getElementById('readBtn').addEventListener('click', () => speak(answerText()));
+      document.getElementById('readAlertsBtn').addEventListener('click', () => speak('Active alerts. ' + document.getElementById('alertsList').textContent));
+      document.getElementById('stopBtn').addEventListener('click', () => { if (synth) synth.cancel(); say(''); });
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { if (synth) synth.cancel(); }));
+      window.addEventListener('beforeunload', () => { if (synth) synth.cancel(); });
+      if (synth && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => {};
+
+      if (!SR) {
+        micBtn.disabled = true;
+        micBtn.classList.add('opacity-50');
+        say('Voice input needs Chrome, Edge or Safari. Typing and spoken answers still work.');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'en-KE';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      let listening = false;
+      micBtn.addEventListener('click', () => {
+        if (listening) { rec.stop(); return; }
+        try { if (synth) synth.cancel(); rec.start(); } catch (e) { say('Could not start the microphone.'); }
+      });
+      rec.onstart = () => { listening = true; micBtn.setAttribute('aria-pressed', 'true'); micBtn.classList.add('bg-red-100'); say('Listening… ask your question.'); };
+      rec.onend = () => { listening = false; micBtn.setAttribute('aria-pressed', 'false'); micBtn.classList.remove('bg-red-100'); };
+      rec.onerror = (e) => say(
+        e.error === 'not-allowed' ? 'Microphone is blocked. Allow it in the browser, and open the page over https or localhost.' :
+        e.error === 'no-speech' ? 'I did not hear anything. Tap the mic and try again.' :
+        'Voice input error: ' + e.error);
+      rec.onresult = (e) => {
+        const t = e.results[0][0].transcript;
+        input.value = t;
+        say('Heard: “' + t + '”');
+        renderAdvisorTab(t);
+        speak(answerText());          // a spoken question always gets a spoken answer
+      };
+    })();
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('tab-nn').classList.contains('hidden')) renderNeuralNetTab();
+      if (!document.getElementById('tab-scale').classList.contains('hidden')) renderScaleTab();
+    });
+
+    // Initial render
+    renderTwinTab();
+    renderFinanceTab();
+    renderScaleTab();
+    renderAdvisorTab();
+    renderArchTab();
+  </script>
+</body>
+</html>
